@@ -5,6 +5,7 @@ const saldo = document.getElementById("saldo");
 const entradas = document.getElementById("entradas");
 const saidas = document.getElementById("saidas");
 
+let idEmEdicao = null;
 // Recuperando movimentações salvas
 let transacoes = JSON.parse(
     localStorage.getItem("transacoes")
@@ -64,6 +65,16 @@ function atualizarTela() {
         botao.addEventListener("click", function () {
             excluirTransacao(transacao.id);
         });
+
+        const botaoEditar = document.createElement("button");
+
+botaoEditar.textContent = "Editar";
+botaoEditar.type = "button";
+botaoEditar.addEventListener("click", function () {
+    editarTransacao(transacao.id);
+});
+
+acoes.appendChild(botaoEditar);
 
         acoes.appendChild(botao);
         linha.appendChild(acoes);
@@ -182,3 +193,23 @@ function carregarCategorias() {
 campoTipo.addEventListener("change", carregarCategorias);
 
 carregarCategorias();
+
+function editarTransacao(id) {
+    const transacao = transacoes.find(function (item) {
+        return item.id === id;
+    });
+
+    if (!transacao) {
+        return;
+    }
+
+    document.getElementById("descricao").value = transacao.descricao;
+    document.getElementById("valor").value = transacao.valor;
+    campoTipo.value = transacao.tipo;
+
+    carregarCategorias();
+
+    campoCategoria.value = transacao.categoria || "";
+
+    document.getElementById("data").value = transacao.data;
+}
