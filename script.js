@@ -1,0 +1,124 @@
+// Selecionando os elementos do HTML
+const formulario = document.getElementById("form-transacao");
+const lista = document.getElementById("lista-transacoes");
+const saldo = document.getElementById("saldo");
+const entradas = document.getElementById("entradas");
+const saidas = document.getElementById("saidas");
+
+// Recuperando movimentações salvas
+let transacoes = JSON.parse(
+    localStorage.getItem("transacoes")
+) || [];
+
+// Formatando valores em reais
+function formatarMoeda(valor) {
+    return valor.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+    });
+}
+
+// Salvando movimentações
+function salvarTransacoes() {
+    localStorage.setItem(
+        "transacoes",
+        JSON.stringify(transacoes)
+    );
+}
+
+// Atualizando o sistema
+function atualizarTela() {
+    lista.innerHTML = "";
+
+    let totalEntradas = 0;
+    let totalSaidas = 0;
+
+    transacoes.forEach(function (transacao) {
+
+        if (transacao.tipo === "entrada") {
+            totalEntradas += transacao.valor;
+        } else {
+            totalSaidas += transacao.valor;
+        }
+
+        const linha = document.createElement("tr");
+
+        const dados = [
+            transacao.data.split("-").reverse().join("/"),
+            transacao.descricao,
+            transacao.tipo === "entrada" ? "Entrada" : "Saída",
+            formatarMoeda(transacao.valor)
+        ];
+
+        dados.forEach(function (dado) {
+            const celula = document.createElement("td");
+            celula.textContent = dado;
+            linha.appendChild(celula);
+        });
+
+        const acoes = document.createElement("td");
+        const botao = document.createElement("button");
+
+        botao.textContent = "Excluir";
+        botao.addEventListener("click", function () {
+            excluirTransacao(transacao.id);
+        });
+
+        acoes.appendChild(botao);
+        linha.appendChild(acoes);
+        lista.appendChild(linha);
+    });
+
+    entradas.textContent = formatarMoeda(totalEntradas);
+    saidas.textContent = formatarMoeda(totalSaidas);
+    saldo.textContent = formatarMoeda(
+        totalEntradas - totalSaidas
+    );
+}
+
+// Cadastrando uma movimentação
+formulario.addEventListener("submit", function (evento) {
+    evento.preventDefault();
+
+    const descricao = document.getElementById("descricao").value;
+    const valor = Number(document.getElementById("valor").value);
+    const tipo = document.getElementById("tipo").value;
+    const data = document.getElementById("data").value;
+
+    if (!descricao.trim() || !Number.isFinite(valor) || valor <= 0 || !data) {
+        alert("Preencha os campos corretamente.");
+        return;
+    }
+
+    const transacao = {
+        id: Date.now(),
+        descricao: descricao.trim(),
+        valor: valor,
+        tipo: tipo,
+        data: data
+    };
+
+    transacoes.push(transacao);
+
+    salvarTransacoes();
+    atualizarTela();
+
+    formulario.reset();
+});
+
+// Excluindo uma movimentação
+function excluirTransacao(id) {
+    if (!confirm("Deseja excluir esta movimentação?")) {
+        return;
+    }
+
+    transacoes = transacoes.filter(function (transacao) {
+        return transacao.id !== id;
+    });
+
+    salvarTransacoes();
+    atualizarTela();
+}
+
+// Carregando o sistema
+atualizarTela();
