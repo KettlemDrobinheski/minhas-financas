@@ -47,6 +47,7 @@ function atualizarTela() {
             transacao.data.split("-").reverse().join("/"),
             transacao.descricao,
             transacao.tipo === "entrada" ? "Entrada" : "Saída",
+            transacao.categoria || "Sem categoria",
             formatarMoeda(transacao.valor)
         ];
 
@@ -83,27 +84,35 @@ formulario.addEventListener("submit", function (evento) {
     const descricao = document.getElementById("descricao").value;
     const valor = Number(document.getElementById("valor").value);
     const tipo = document.getElementById("tipo").value;
+    const categoria = campoCategoria.value;
     const data = document.getElementById("data").value;
 
-    if (!descricao.trim() || !Number.isFinite(valor) || valor <= 0 || !data) {
-        alert("Preencha os campos corretamente.");
-        return;
-    }
+    if (
+    !descricao.trim() ||
+    !Number.isFinite(valor) ||
+    valor <= 0 ||
+    !data ||
+    !categorias[tipo]?.includes(categoria)
+) {
+    alert("Preencha os campos corretamente.");
+    return;
+}
 
     const transacao = {
-        id: Date.now(),
-        descricao: descricao.trim(),
-        valor: valor,
-        tipo: tipo,
-        data: data
-    };
-
+    id: Date.now(),
+    descricao: descricao.trim(),
+    valor: valor,
+    tipo: tipo,
+    categoria: categoria,
+    data: data
+};
     transacoes.push(transacao);
 
     salvarTransacoes();
     atualizarTela();
 
     formulario.reset();
+    carregarCategorias();
 });
 
 // Excluindo uma movimentação
@@ -122,3 +131,54 @@ function excluirTransacao(id) {
 
 // Carregando o sistema
 atualizarTela();
+const campoTipo = document.getElementById("tipo");
+const campoCategoria = document.getElementById("categoria");
+
+const categorias = {
+    entrada: [
+        "Salário",
+        "Renda extra",
+        "Comissões",
+        "Vendas",
+        "Benefícios",
+        "Reembolsos",
+        "Outros"
+    ],
+
+    saida: [
+        "Alimentação",
+        "Aluguel",
+        "Água",
+        "Energia elétrica",
+        "Internet",
+        "Telefone",
+        "Transporte",
+        "Combustível",
+        "Saúde",
+        "Educação",
+        "Beleza",
+        "Pets",
+        "Lazer",
+        "Compras",
+        "Parcelamentos",
+        "Assinaturas",
+        "Impostos",
+        "Outros"
+    ]
+};
+function carregarCategorias() {
+    const tipo = campoTipo.value;
+        '<option value="">Selecione uma categoria</option>';
+    categorias[tipo].forEach(function (categoria) {
+        const opcao = document.createElement("option");
+
+        opcao.value = categoria;
+        opcao.textContent = categoria;
+
+        campoCategoria.appendChild(opcao);
+    });
+};
+
+campoTipo.addEventListener("change", carregarCategorias);
+
+carregarCategorias();

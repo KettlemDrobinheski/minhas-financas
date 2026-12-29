@@ -50,6 +50,11 @@
                     <option value="saida">Saída</option>
                 </select>
 
+                <label for="categoria">Categoria</label>
+
+<select id="categoria" required>
+    <option value="">Selecione uma categoria</option>
+</select>
                 <label for="data">Data</label>
                 <input type="date" id="data" required>
 
@@ -63,14 +68,15 @@
 
             <table>
                 <thead>
-                    <tr>
-                        <th>Data</th>
-                        <th>Descrição</th>
-                        <th>Tipo</th>
-                        <th>Valor</th>
-                        <th>Ações</th>
-                    </tr>
-                </thead>
+    <tr>
+        <th>Data</th>
+        <th>Descrição</th>
+        <th>Tipo</th>
+        <th>Categoria</th>
+        <th>Valor</th>
+        <th>Ações</th>
+    </tr>
+</thead>
 
                 <tbody id="lista-transacoes">
                 </tbody>
