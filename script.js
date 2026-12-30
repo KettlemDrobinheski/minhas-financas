@@ -117,7 +117,13 @@ formulario.addEventListener("submit", function (evento) {
     categoria: categoria,
     data: data
 };
+    if (idEmEdicao === null) {
     transacoes.push(transacao);
+} else {
+    const indice = transacoes.findIndex(function (item) {
+    return item.id === idEmEdicao;
+});
+}
 
     salvarTransacoes();
     atualizarTela();
@@ -202,6 +208,8 @@ function editarTransacao(id) {
     if (!transacao) {
         return;
     }
+idEmEdicao = id;
+
 
     document.getElementById("descricao").value = transacao.descricao;
     document.getElementById("valor").value = transacao.valor;
