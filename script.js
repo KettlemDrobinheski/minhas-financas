@@ -174,7 +174,7 @@ const categorias = {
         "Parcelamentos",
         "Assinaturas",
         "Impostos",
-        "Outros"
+        "Outros",
     ]
 };
 function carregarCategorias() {
