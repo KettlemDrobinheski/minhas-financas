@@ -88,48 +88,56 @@ acoes.appendChild(botaoEditar);
     );
 }
 
-// Cadastrando uma movimentação
+// Volta ao modo de cadastro e restaura as categorias do tipo inicial.
+function limparFormulario() {
+    idEmEdicao = null;
+    formulario.reset();
+    carregarCategorias();
+}
+
+// Cadastra ou atualiza uma movimentação.
 formulario.addEventListener("submit", function (evento) {
     evento.preventDefault();
 
-    const descricao = document.getElementById("descricao").value;
+    const descricao = document.getElementById("descricao").value.trim();
     const valor = Number(document.getElementById("valor").value);
-    const tipo = document.getElementById("tipo").value;
+    const tipo = campoTipo.value;
     const categoria = campoCategoria.value;
     const data = document.getElementById("data").value;
 
     if (
-    !descricao.trim() ||
-    !Number.isFinite(valor) ||
-    valor <= 0 ||
-    !data ||
-    !categorias[tipo]?.includes(categoria)
-) {
-    alert("Preencha os campos corretamente.");
-    return;
-}
+        !descricao ||
+        !Number.isFinite(valor) ||
+        valor <= 0 ||
+        !data ||
+        !categorias[tipo]?.includes(categoria)
+    ) {
+        alert("Preencha os campos corretamente.");
+        return;
+    }
 
-    const transacao = {
-    id: Date.now(),
-    descricao: descricao.trim(),
-    valor: valor,
-    tipo: tipo,
-    categoria: categoria,
-    data: data
-};
+    const dados = { descricao, valor, tipo, categoria, data };
+
     if (idEmEdicao === null) {
-    transacoes.push(transacao);
-} else {
-    const indice = transacoes.findIndex(function (item) {
-    return item.id === idEmEdicao;
-});
-}
+        transacoes.push({ id: Date.now(), ...dados });
+    } else {
+        const transacao = transacoes.find(function (item) {
+            return item.id === idEmEdicao;
+        });
+
+        if (!transacao) {
+            limparFormulario();
+            alert("Movimentação não encontrada.");
+            return;
+        }
+
+        // Atualiza apenas os campos do formulário, mantendo o identificador.
+        Object.assign(transacao, dados);
+    }
 
     salvarTransacoes();
     atualizarTela();
-
-    formulario.reset();
-    carregarCategorias();
+    limparFormulario();
 });
 
 // Excluindo uma movimentação
@@ -143,6 +151,9 @@ function excluirTransacao(id) {
     });
 
     salvarTransacoes();
+    if (idEmEdicao === id) {
+        limparFormulario();
+    }
     atualizarTela();
 }
 
@@ -209,10 +220,11 @@ function editarTransacao(id) {
     });
 
     if (!transacao) {
+        alert('Movimentação não encontrada.');
         return;
     }
-idEmEdicao = id;
 
+    idEmEdicao = id;
 
     document.getElementById("descricao").value = transacao.descricao;
     document.getElementById("valor").value = transacao.valor;
