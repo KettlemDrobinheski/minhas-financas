@@ -9,10 +9,84 @@ const entradas = document.getElementById("entradas");
 const saidas = document.getElementById("saidas");
 
 let idEmEdicao = null;
-// Recuperando movimentações salvas
-let transacoes = JSON.parse(
-    localStorage.getItem("transacoes")
-) || [];
+let mensagemDeErro = "";
+
+// A comparação com a data normalizada rejeita dias inexistentes, como 31/04.
+function dataValida(data) {
+    if (typeof data !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data) || data.startsWith("0000")) {
+        return false;
+    }
+
+    const instante = Date.parse(data);
+    return Number.isFinite(instante) && new Date(instante).toISOString().slice(0, 10) === data;
+}
+
+function transacaoValida(registro) {
+    if (!registro || typeof registro !== "object" || Array.isArray(registro)) {
+        return false;
+    }
+
+    const { id, descricao, tipo, valor, data, categoria } = registro;
+    if (!Number.isSafeInteger(id) || id <= 0 ||
+        typeof descricao !== "string" || !descricao.trim() ||
+        (tipo !== "entrada" && tipo !== "saida") ||
+        !Number.isFinite(valor) || valor <= 0 || !dataValida(data)) {
+        return false;
+    }
+
+    // Registros anteriores à criação das categorias não possuem esse campo.
+    return categoria === undefined || categorias[tipo].includes(categoria);
+}
+
+// Verifica a lista inteira antes de liberar o histórico e os saldos.
+function listaValida(registros) {
+    if (!Array.isArray(registros)) {
+        return false;
+    }
+
+    const ids = new Set();
+    const totais = { entrada: 0, saida: 0 };
+    for (const registro of registros) {
+        if (!transacaoValida(registro) || ids.has(registro.id)) {
+            return false;
+        }
+        ids.add(registro.id);
+        totais[registro.tipo] += registro.valor;
+        if (!Number.isFinite(totais[registro.tipo])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Uma chave ausente indica primeiro acesso. Uma falha mantém os dados indisponíveis.
+function carregarTransacoes() {
+    let dados;
+    try {
+        dados = localStorage.getItem("transacoes");
+    } catch {
+        mensagemDeErro = "Não foi possível ler suas movimentações. Verifique o acesso ao armazenamento do navegador e recarregue a página.";
+        return null;
+    }
+
+    if (dados === null) {
+        return [];
+    }
+
+    let registros;
+    try {
+        registros = JSON.parse(dados);
+    } catch {
+        mensagemDeErro = "Não foi possível interpretar os dados salvos. Preserve o conteúdo original antes de tentar recuperá-lo.";
+        return null;
+    }
+
+    if (!listaValida(registros)) {
+        mensagemDeErro = "Há dados inválidos ou identificadores repetidos nas movimentações. Preserve os dados originais e verifique os registros antes de recarregar a página.";
+        return null;
+    }
+    return registros;
+}
 
 // Formatando valores em reais
 function formatarMoeda(valor) {
@@ -24,6 +98,11 @@ function formatarMoeda(valor) {
 
 // Salvando movimentações
 function salvarTransacoes() {
+    // Nunca sobrescrever registros que não conseguimos carregar.
+    if (transacoes === null) {
+        return;
+    }
+
     localStorage.setItem(
         "transacoes",
         JSON.stringify(transacoes)
@@ -112,6 +191,9 @@ botaoCancelar.addEventListener("click", limparFormulario);
 // Cadastra ou atualiza uma movimentação.
 formulario.addEventListener("submit", function (evento) {
     evento.preventDefault();
+    if (transacoes === null) {
+        return;
+    }
 
     const descricao = document.getElementById("descricao").value.trim();
     const valor = Number(document.getElementById("valor").value);
@@ -119,36 +201,37 @@ formulario.addEventListener("submit", function (evento) {
     const categoria = campoCategoria.value;
     const data = document.getElementById("data").value;
 
-    if (
-        !descricao ||
-        !Number.isFinite(valor) ||
-        valor <= 0 ||
-        !data ||
-        !categorias[tipo]?.includes(categoria)
-    ) {
+    const dados = { descricao, valor, tipo, categoria, data };
+    const id = idEmEdicao ?? Date.now();
+    if (!categoria || !transacaoValida({ id, ...dados })) {
         alert("Preencha os campos corretamente.");
         return;
     }
 
-    const dados = { descricao, valor, tipo, categoria, data };
-
+    // Valida o resultado antes de substituir a lista ou gravar no navegador.
+    const proposta = [...transacoes];
     if (idEmEdicao === null) {
-        transacoes.push({ id: Date.now(), ...dados });
+        proposta.push({ id, ...dados });
     } else {
-        const transacao = transacoes.find(function (item) {
+        const indice = transacoes.findIndex(function (item) {
             return item.id === idEmEdicao;
         });
 
-        if (!transacao) {
+        if (indice === -1) {
             limparFormulario();
             alert("Movimentação não encontrada.");
             return;
         }
 
         // Atualiza apenas os campos do formulário, mantendo o identificador.
-        Object.assign(transacao, dados);
+        proposta[indice] = { ...transacoes[indice], ...dados };
     }
 
+    if (!listaValida(proposta)) {
+        alert("Não foi possível salvar. Verifique o total das movimentações ou tente novamente se o identificador se repetiu.");
+        return;
+    }
+    transacoes = proposta;
     salvarTransacoes();
     atualizarTela();
     limparFormulario();
@@ -156,6 +239,10 @@ formulario.addEventListener("submit", function (evento) {
 
 // Excluindo uma movimentação
 function excluirTransacao(id) {
+    if (transacoes === null) {
+        return;
+    }
+
     if (!confirm("Deseja excluir esta movimentação?")) {
         return;
     }
@@ -171,8 +258,19 @@ function excluirTransacao(id) {
     atualizarTela();
 }
 
-// Carregando o sistema
-atualizarTela();
+// Exibe o bloqueio sem alterar o conteúdo original do navegador.
+function bloquearOperacoes() {
+    // Evita apresentar saldos zerados quando os valores são desconhecidos.
+    saldo.textContent = entradas.textContent = saidas.textContent = "—";
+    for (const campo of formulario.elements) {
+        campo.disabled = true;
+    }
+
+    const aviso = document.createElement("p");
+    aviso.setAttribute("role", "alert");
+    aviso.textContent = mensagemDeErro + " As alterações estão bloqueadas para proteger seus dados.";
+    formulario.before(aviso);
+}
 const campoTipo = document.getElementById("tipo");
 const campoCategoria = document.getElementById("categoria");
 
@@ -226,9 +324,20 @@ function carregarCategorias() {
 
 campoTipo.addEventListener("change", carregarCategorias);
 
+// As categorias precisam estar definidas antes de validar os registros.
+let transacoes = carregarTransacoes();
+if (transacoes === null) {
+    bloquearOperacoes();
+} else {
+    atualizarTela();
+}
 carregarCategorias();
 
 function editarTransacao(id) {
+    if (transacoes === null) {
+        return;
+    }
+
     const transacao = transacoes.find(function (item) {
         return item.id === id;
     });
