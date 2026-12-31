@@ -185,7 +185,10 @@ const categorias = {
 };
 function carregarCategorias() {
     const tipo = campoTipo.value;
-        '<option value="">Selecione uma categoria</option>';
+
+    // Limpa as categorias anteriores e mantém a opção padrão.
+    campoCategoria.innerHTML = '<option value="">Selecione uma categoria</option>';
+
     categorias[tipo].forEach(function (categoria) {
         const opcao = document.createElement("option");
 
