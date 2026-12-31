@@ -1,5 +1,8 @@
 // Selecionando os elementos do HTML
 const formulario = document.getElementById("form-transacao");
+const tituloFormulario = document.getElementById("titulo-formulario");
+const botaoSalvar = document.getElementById("salvar-transacao");
+const botaoCancelar = document.getElementById("cancelar-edicao");
 const lista = document.getElementById("lista-transacoes");
 const saldo = document.getElementById("saldo");
 const entradas = document.getElementById("entradas");
@@ -93,7 +96,18 @@ function limparFormulario() {
     idEmEdicao = null;
     formulario.reset();
     carregarCategorias();
+    atualizarModoFormulario();
 }
+
+// Mantém os textos e a ação de cancelar de acordo com o modo atual.
+function atualizarModoFormulario() {
+    const emEdicao = idEmEdicao !== null;
+    tituloFormulario.textContent = emEdicao ? "Editar movimentação" : "Nova movimentação";
+    botaoSalvar.textContent = emEdicao ? "Salvar alterações" : "Adicionar";
+    botaoCancelar.hidden = !emEdicao;
+}
+
+botaoCancelar.addEventListener("click", limparFormulario);
 
 // Cadastra ou atualiza uma movimentação.
 formulario.addEventListener("submit", function (evento) {
@@ -225,6 +239,7 @@ function editarTransacao(id) {
     }
 
     idEmEdicao = id;
+    atualizarModoFormulario();
 
     document.getElementById("descricao").value = transacao.descricao;
     document.getElementById("valor").value = transacao.valor;

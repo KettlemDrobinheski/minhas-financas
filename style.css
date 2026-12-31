@@ -111,6 +111,16 @@ button:hover {
     background-color: #14532d;
 }
 
+#cancelar-edicao {
+    background-color: white;
+    color: #166534;
+    border: 1px solid #166534;
+}
+
+#cancelar-edicao:hover {
+    background-color: #f4f6f8;
+}
+
 /* Tabela */
 table {
     width: 100%;

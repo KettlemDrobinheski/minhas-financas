@@ -34,7 +34,7 @@
         </section>
 
         <section class="cadastro">
-            <h2>Nova movimentação</h2>
+            <h2 id="titulo-formulario">Nova movimentação</h2>
 
             <form id="form-transacao">
 
@@ -58,7 +58,8 @@
                 <label for="data">Data</label>
                 <input type="date" id="data" required>
 
-                <button type="submit">Adicionar</button>
+                <button id="salvar-transacao" type="submit">Adicionar</button>
+                <button id="cancelar-edicao" type="button" hidden>Cancelar edição</button>
 
             </form>
         </section>
